@@ -1,0 +1,14 @@
+#!/bin/bash
+
+port=${PORT:-1080}
+
+host=${1:?}
+
+echo "ssh tunnel to $host:$port"
+
+while true;do
+	ssh -D 0.0.0.0:$port -N $host
+	sleep 1
+done
+
+echo "ssh tunnel closed."

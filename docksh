@@ -1,0 +1,13 @@
+#!/bin/bash
+
+cid=$1
+shift
+
+if [ $# -gt 0 ];then
+        SHELL=$1
+        shift
+        docker exec -ti $cid $SHELL  "$@"
+else
+        SHELL=bash
+        docker exec -ti $cid $SHELL
+fi
