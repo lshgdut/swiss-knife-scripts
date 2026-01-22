@@ -1,0 +1,70 @@
+#!/bin/bash
+
+# 检查参数个数
+if [ $# -lt 1 -o "$1" = "--help" ]; then
+    echo "Usage: $0 -p <ports> [-r] [-d] <host>"
+    exit 1
+fi
+
+forward_dir='L'
+debug_mode=false
+
+# 解析参数
+while getopts "hrdp:" opt; do
+    case $opt in
+        p)
+            ports=$OPTARG
+            ;;
+        r)
+	    # 需要远程sshd 开启 GatewayPorts=yes 配置
+            forward_dir='R'
+            ;;
+        d)
+            debug_mode=true
+            ;;
+        \?)
+            echo "Invalid option: -$OPTARG"
+            exit 1
+            ;;
+    esac
+done
+
+# 输出调试信息
+if [ "$debug_mode" = true ]; then
+    set -x
+    echo "Debug mode enabled."
+fi
+
+# 移除选项后的第一个参数为目标主机
+shift $((OPTIND - 1))
+host=$1
+
+# 检查目标主机是否存在
+if [ -z "$host" ]; then
+    echo "Host is required."
+    exit 1
+fi
+
+# 验证端口格式
+IFS=',' read -ra port_array <<< "$ports"
+for port in "${port_array[@]}"; do
+    if ! [[ "$port" =~ ^[0-9]+$ ]]; then
+        echo "Invalid port: $port. Ports must be numbers."
+        exit 1
+    fi
+done
+
+# 解析端口列表并构建 ssh 命令
+ssh_command="ssh -N"
+for port in "${port_array[@]}"; do
+    if [[ $forward_dir == 'R' ]];then
+        ssh_command="$ssh_command -${forward_dir} 0.0.0.0:$port:localhost:$port"
+    else
+        ssh_command="$ssh_command -${forward_dir} $port:localhost:$port"
+    fi
+done
+ssh_command="$ssh_command $host"
+
+
+# 执行 ssh 命令
+eval $ssh_command
